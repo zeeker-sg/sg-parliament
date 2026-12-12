@@ -1,0 +1,44 @@
+[project]
+name = "sg-parliament"
+database = "sg-parliament.db"
+title = "Singapore Parliament"
+description = "Non-commercial thin index of Singapore's parliamentary record (Hansard), from the Legislative Assembly of 1955 to the present Parliament, built from the Open Hansard API (https://openhansard.sg). One row per report, a report being one item of business in a sitting: a question and its answer, a Bill at one stage, a motion, a statement. Each row carries the report's title, type and sitting, who spoke, the Bill and Acts it concerns, an AI-generated summary, and links to the report on Open Hansard and on Parliament's own search system. The text of the record is not published here: it is fetched to write the summary and to index for search, and access to it is not provided through this catalogue. Read and cite each report at its source. The record belongs to the Parliament of Singapore; reproduction and reuse are governed by Parliament's terms of use (https://www.parliament.gov.sg/terms-of-use). This project is not affiliated with, and is not endorsed by, the Parliament of Singapore or Open Hansard. Summaries are AI-generated research aids, are not part of the record, and may contain errors."
+license = "Parliamentary record © Parliament of Singapore, all rights reserved; reuse is governed by Parliament's terms of use. Index compiled from the Open Hansard API (https://openhansard.sg), an independent, unofficial archive."
+license_url = "https://www.parliament.gov.sg/terms-of-use"
+source = "Open Hansard (https://openhansard.sg), built from the Parliament of Singapore's Official Report"
+source_url = "https://openhansard.sg"
+
+[resource.hansard_reports]
+description = "One row per report of Singapore's parliamentary record, 1955 to the present: about 47,000 reports over 1,760 sittings at the end of 2026. Built in three phases from the Open Hansard API. Phase 1 (discovery) reads each sitting's list of reports for the listing fields; it re-checks every sitting of the last 30 days on each run and the rest of the archive about once a month, adding reports that appear and deleting rows for reports Open Hansard has taken down. Phase 2 (detail) fetches each report for its speakers, askers, Bill, Acts and official-record link. Phase 3 writes an AI summary. Backfill is incremental, so during it many rows have detail_fetched_at IS NULL (not yet detailed) and summary IS NULL (not yet summarised). Speaker and asker names are Open Hansard's links from the printed record to members, which its maintainers audit but which can be wrong; quote from the Official Report on Parliament's system (official_record_url), which is the authoritative record."
+facets = ["report_type", "parliament_number", "is_text_available"]
+sort_desc = "sitting_date"
+label_column = "title"
+size = 25
+fts_fields = ["title", "subtitle", "summary", "speakers", "bill_title", "content_text"]
+
+[resource.hansard_reports.columns]
+id = "Opaque SHA-256 hash of source_url (first 12 hex chars). Stable row identifier, never derived from the title."
+report_slug = "Open Hansard's identifier for the report, e.g. 'oral-answer-4257' or 'bill-772'. The type prefix and number come from Parliament's system. Slugs of reports before 10 September 2012 are long and can contain '#'. Parliament occasionally renames a report, which changes its slug: the old row is then removed and a new one added."
+title = "Title of the report as printed, e.g. 'Public Sector (Governance) (Amendment) Bill' or the subject line of a parliamentary question."
+subtitle = "Subtitle as printed, usually empty. Empty string when there is none."
+report_type = "Kind of business, from Parliament's system: oral-answer, written-answer, written-answer-na (written answer to a question for oral answer), bill-intro (introduction of a Bill), bill (debate on a Bill), motion, ministerial-statement, written-statement, budget, matter-adj (matter raised on the adjournment), clarification, president-address, personal-explanation, point-of-order, speaker, deputy-speaker, tribute, obituary-speech, petition, admin-oaths, atbp (President's assent to Bills passed), yang-di-message, misc."
+sitting_date = "Date of the sitting the report belongs to (ISO 8601 YYYY-MM-DD)."
+parliament_number = "Number of the Parliament, 1 to 15; 0 for the Legislative Assembly (1955 to 1965)."
+volume_number = "Volume of the Official Report the sitting is printed in."
+sitting_number = "Number of the sitting within its volume, as Parliament numbers it. NULL where the source gives none."
+session_number = "Session of the Parliament. NULL where the source gives none."
+speech_count = "Number of paragraphs Open Hansard holds for the report (its API calls each paragraph a speech). 0 for reports with no text."
+division_count = "Number of divisions (recorded votes) in the report."
+is_text_available = "1 if Open Hansard holds text for the report, 0 if not (INTEGER 0/1). Most reports without text are the President's assent to Bills, which Parliament's system publishes as a list with no report text."
+source_url = "The report's page on Open Hansard (https://openhansard.sg/reports/{slug}, slug percent-encoded). Every row links back to its source; id is derived from this value."
+official_record_url = "The report on the Parliament of Singapore's own search system (sprs.parl.gov.sg), the authoritative record to quote from. For a few older reports only the search page can be linked. NULL until Phase 2 reaches the row."
+speakers = "JSON array of the members Open Hansard credits with a paragraph of the report, by canonical name, in order of first speaking, e.g. [\"Member One\", \"Member Two\"]. Paragraphs with no member (procedural lines, 'The Chairman') add no name. '[]' when none; NULL until Phase 2 reaches the row."
+askers = "JSON array of the members who asked the question, for parliamentary question reports; '[]' otherwise. NULL until Phase 2 reaches the row."
+bill_title = "Title of the Bill the report is a stage of. Empty string when the report is not about a Bill; NULL until Phase 2 reaches the row."
+bill_text_url = "Link to the Bill's text, where Open Hansard has one. Empty string when it has none; NULL until Phase 2 reaches the row."
+acts = "JSON array of the Acts the Bill made or amended, each {\"sso_code\": ..., \"title\": ...}, where sso_code is the Act's code on Singapore Statutes Online. '[]' when none; NULL until Phase 2 reaches the row."
+content_text = "Text of the report: each paragraph under its speaker label, in order, as Markdown. Collected for full-text search and summarisation only and not distributed through this catalogue; read the report at source_url or official_record_url. Empty string when the report has no text or text indexing is switched off (HANSARD_INDEX_TEXT=0); NULL until Phase 2 reaches the row. Derived from Open Hansard's parse of Parliament's HTML."
+summary = "AI-generated summary of about 100 words: what the item is, what it is about and who spoke. Written by this project with the model configured at build time (LLM_MODEL), not by Parliament or Open Hansard; descriptive, not evaluative; may contain errors. NULL until a summary is written, and for reports with no text."
+created_at = "ISO 8601 UTC timestamp when the row was first added to this index."
+checked_at = "ISO 8601 UTC timestamp when the row's sitting was last compared with Open Hansard. A row whose report has disappeared from its sitting there is deleted at the next check, so this is the last time the report was confirmed present."
+detail_fetched_at = "ISO 8601 UTC timestamp when Phase 2 fetched the report's detail. NULL means not yet fetched, or reset because the report's text changed upstream."

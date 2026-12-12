@@ -1,0 +1,23 @@
+# Generated database
+*.db
+*.db-shm
+*.db-wal
+metadata.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.pytest_cache/
+.ruff_cache/
+
+# Claude Code local overrides
+.claude/settings.local.json
+
+# Build logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

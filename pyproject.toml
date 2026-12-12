@@ -1,0 +1,31 @@
+[project]
+name = "sg-parliament"
+version = "0.1.0"
+description = "Zeeker database project: thin index of Singapore's parliamentary record, from the Open Hansard API"
+requires-python = ">=3.12"
+
+dependencies = [
+    "click>=8.5.1",
+    "httpx>=0.29.0",
+    "openai>=3.67.0",
+    "zeeker>=0.9.0",
+]
+
+[dependency-groups]
+dev = [
+    "black>=25.1.0",
+    "pytest>=9.2.0",
+    "ruff>=0.8.0",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]  # Focus on essential errors, warnings, and imports
+ignore = ["E501"]  # Line too long (handled by black)

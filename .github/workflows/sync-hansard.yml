@@ -1,0 +1,95 @@
+# Daily sync of the Hansard thin index.
+#
+# NOTE: Disabled by default, like the other Zeeker projects, whose builds run
+# from the host-side zeeker-build trigger. To run it here instead, remove the
+# `if: false` line, uncomment the schedule, and configure the GitHub Secrets
+# named below (S3_* are required; LLM_* and HANSARD_CONTACT are optional).
+#
+# Open Hansard checks Parliament for new sittings at 04:00 Singapore time
+# (20:00 UTC), so the schedule runs a little after that.
+
+name: Sync Hansard Index
+
+on:
+  # schedule:
+  #   - cron: "17 21 * * *"  # 21:17 UTC = 05:17 SGT
+  workflow_dispatch:
+    inputs:
+      max_sittings:
+        description: "Sittings to fetch this run (0 = no limit; whole archive is about 37 min)"
+        required: false
+        default: "300"
+      detail_max:
+        description: "Report details to fetch this run (1.2 s each)"
+        required: false
+        default: "300"
+      recheck:
+        description: "Older sittings to re-check (-1 = full takedown sweep, about 37 min)"
+        required: false
+        default: "60"
+      full_audit:
+        description: "List every year since 1955 and fetch any sitting the index lacks"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  # Open Hansard allows one request a second per operator, across all scripts.
+  group: openhansard-api
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: false  # Disabled — using host-side build trigger
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      UV_PYTHON: "3.12"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies (from uv.lock)
+        run: uv sync --locked
+
+      - name: Build
+        env:
+          HANSARD_CONTACT: ${{ secrets.HANSARD_CONTACT }}
+          HANSARD_MAX_SITTINGS_PER_RUN: ${{ github.event.inputs.max_sittings || '300' }}
+          HANSARD_DETAIL_MAX_PER_RUN: ${{ github.event.inputs.detail_max || '300' }}
+          HANSARD_RECHECK_PER_RUN: ${{ github.event.inputs.recheck || '60' }}
+          HANSARD_FULL_AUDIT: ${{ github.event.inputs.full_audit == 'true' && '1' || '0' }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
+        run: |
+          # --fail-on-blocked: an unreachable API fails the run instead of
+          # deploying an unchanged database as if the day had been quiet.
+          uv run zeeker build --sync-from-s3 --setup-fts --fail-on-blocked
+
+      - name: Verify database
+        run: |
+          uv run python -c "
+          import sqlite3, sys
+          db = sqlite3.connect('sg-parliament.db')
+          rows, newest = db.execute('select count(*), max(sitting_date) from hansard_reports').fetchone()
+          print(f'hansard_reports: {rows:,} rows, newest sitting {newest}')
+          sys.exit(0 if rows else 1)
+          "
+
+      - name: Deploy to S3
+        env:
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
+        run: uv run zeeker deploy
