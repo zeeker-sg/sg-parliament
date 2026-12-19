@@ -80,7 +80,7 @@ When implementing resources that need external libraries:
 - **Description:** Thin index of Singapore's parliamentary record: one row per report
 - **File:** `resources/hansard_reports.py` (phases), with `openhansard.py` (API client and JSON mapping) and `hansard_summary.py` (LLM summaries)
 - **Facets:** report_type, parliament_number, is_text_available
-- **FTS:** title, subtitle, summary, speakers, bill_title, content_text
+- **FTS:** title, subtitle, zeeker_summary, speakers, bill_title, content_text
 - **Default Sort:** sitting_date desc
 - **Page Size:** 25
 - **Schema:** `zeeker.toml` `[resource.hansard_reports.columns]`; the column order is `openhansard.ALL_COLUMNS`
