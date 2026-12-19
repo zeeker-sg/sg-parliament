@@ -205,7 +205,7 @@ DETAIL_COLUMNS = (
     "acts",
     "content_text",
 )
-STATE_COLUMNS = ("summary", "created_at", "checked_at", "detail_fetched_at")
+STATE_COLUMNS = ("zeeker_summary", "created_at", "checked_at", "detail_fetched_at")
 ALL_COLUMNS = DISCOVERY_COLUMNS + DETAIL_COLUMNS + STATE_COLUMNS
 
 # Listing fields a re-check compares. A change in the last two means the

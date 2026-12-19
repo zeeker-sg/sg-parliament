@@ -6,8 +6,9 @@ Scope:    Every report of every sitting, Legislative Assembly of 1955 to the
           present Parliament: about 47,000 reports over 1,760 sittings at
           the end of 2026. A report is one item of business in a sitting: a
           question, a Bill at one stage, a motion, a statement.
-Cadence:  Tier 1, daily. Open Hansard checks Parliament for new sittings at
-          04:00 Singapore time; run this after that.
+Cadence:  Tier 1, daily, after 06:00 Singapore time: Open Hansard's
+          maintainer asked for that, so its morning refresh and cache have
+          updated first.
 
 What "thin" means
 -----------------
@@ -325,7 +326,7 @@ def _run_discovery(client: openhansard.Client, table: Optional[Table], today: da
                 continue
             if any(c in diff for c in openhansard.TEXT_SIGNAL_COLUMNS):
                 # The text changed upstream: fetch and summarise it again.
-                diff.update(detail_fetched_at=None, content_text=None, summary=None)
+                diff.update(detail_fetched_at=None, content_text=None, zeeker_summary=None)
             _update(table, old["id"], diff)
             changed += 1
         table.db.execute(
@@ -470,8 +471,8 @@ def _run_details(
         text = values["content_text"] if INDEX_TEXT else openhansard.transcript_text(report)
         if summary_budget > 0 and text:
             try:
-                values["summary"] = hansard_summary.summarise(llm, model, row, text)
-                if values["summary"]:
+                values["zeeker_summary"] = hansard_summary.summarise(llm, model, row, text)
+                if values["zeeker_summary"]:
                     summarised += 1
                     summary_budget -= 1
             except Exception as exc:  # the detail is still worth keeping
@@ -504,7 +505,7 @@ def _run_summaries(table: Optional[Table], llm, model: str, budget: int) -> Dict
     stats = {"summarised": 0, "failed": 0, "backlog": 0}
     if table is None:
         return stats
-    pending = "summary IS NULL AND content_text IS NOT NULL AND content_text != ''"
+    pending = "zeeker_summary IS NULL AND content_text IS NOT NULL AND content_text != ''"
     stats["backlog"] = _count(table, pending)
     if llm is None or budget <= 0 or stats["backlog"] == 0:
         return stats
@@ -530,7 +531,7 @@ def _run_summaries(table: Optional[Table], llm, model: str, budget: int) -> Dict
             click.echo(f"  {row['report_slug']} → summary failed: {exc}", err=True)
             continue
         consecutive = 0
-        _update(table, row["id"], {"summary": summary})
+        _update(table, row["id"], {"zeeker_summary": summary})
         table.db.conn.commit()
         stats["summarised"] += 1
     stats["backlog"] = _count(table, pending)

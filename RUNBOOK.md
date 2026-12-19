@@ -219,8 +219,9 @@ None is required. Values live in `.env` (auto-loaded by zeeker; see `.env.exampl
 
 ## Cadence & expected yield
 
-**Schedule.** Daily, after 04:00 Singapore time (20:00 UTC), when Open Hansard's own
-refresh has run. `.github/workflows/sync-hansard.yml` carries a 05:17 SGT schedule
+**Schedule.** Daily, after 06:00 Singapore time (22:00 UTC). Open Hansard's maintainer
+asked for this on 19 December 2026, so its morning refresh and cache have updated
+first; do not move it earlier. `.github/workflows/sync-hansard.yml` carries a 06:37 SGT schedule
 but ships disabled, like the other Zeeker projects; add the project to the host-side
 build trigger, or enable the workflow.
 

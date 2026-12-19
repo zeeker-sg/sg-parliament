@@ -8,6 +8,9 @@ answer, a Bill at one stage, a motion, a statement).
 The data comes from the [Open Hansard](https://openhansard.sg) API, an independent,
 unofficial archive built from Parliament's own search system.
 
+Source: Parliament of Singapore's Official Report, via Open Hansard (openhansard.sg),
+an unofficial archive.
+
 ## What a row holds, and what it does not
 
 A row points to a report; it does not reproduce it.
@@ -15,7 +18,9 @@ A row points to a report; it does not reproduce it.
 - Title, type, sitting date, Parliament and sitting numbers
 - Who spoke and who asked, as Open Hansard links the printed names to members
 - The Bill the report is a stage of, and the Acts that Bill made or amended
-- An AI-generated summary of about 100 words (when an LLM is configured)
+- Zeeker's own AI-generated summary of about 100 words, in `zeeker_summary` (when
+  an LLM is configured). It is written by Zeeker's model, not by Open Hansard or
+  Parliament, and may contain errors.
 - Links to the report on Open Hansard and on Parliament's own system
 
 The words of the record belong to the Parliament of Singapore, whose
@@ -69,5 +74,8 @@ Open Hansard is run by volunteers. Before pointing a new deployment at it:
 - Set `HANSARD_CONTACT` to an address a person reads. It goes in the User-Agent.
 - Do not run two builds at once. The limit is per operator, not per script.
 - Leave `HANSARD_MIN_INTERVAL` alone. A value below one second is ignored.
+- Schedule daily runs after 06:00 Singapore time, once Open Hansard's morning
+  refresh and cache have updated.
 - Tell the maintainers what you are building (contact@openhansard.sg). The full
-  detail backfill is about 47,000 requests.
+  detail backfill is about 47,000 requests. Zeeker's own deployment was agreed with
+  them on 19 December 2026.

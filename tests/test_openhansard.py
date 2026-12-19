@@ -160,7 +160,7 @@ class TestRowsFromSitting:
         )
         assert (row["speech_count"], row["is_text_available"]) == (3, 1)
         assert row["created_at"] == row["checked_at"] == "NOW"
-        assert row["detail_fetched_at"] is None and row["summary"] is None
+        assert row["detail_fetched_at"] is None and row["zeeker_summary"] is None
         assert row["content_text"] is None
 
     def test_missing_optional_numbers_are_null(self):
@@ -254,3 +254,22 @@ class TestDetailFields:
             "acts": "[]",
             "content_text": "",
         }
+
+
+def test_open_hansard_agreement_is_reflected_in_the_metadata():
+    """Open Hansard's maintainer agreed on 19 December 2026 on condition of this
+    attribution, word for word, and of summaries marked as Zeeker's own."""
+    import tomllib
+    from pathlib import Path
+
+    toml = tomllib.loads((Path(__file__).parent.parent / "zeeker.toml").read_text())
+    # The Datasette page prints this field under the label "Source".
+    assert toml["project"]["source"] == (
+        "Parliament of Singapore's Official Report, via Open Hansard (openhansard.sg), "
+        "an unofficial archive."
+    )
+    columns = toml["resource"]["hansard_reports"]["columns"]
+    assert "summary" not in columns
+    assert columns["zeeker_summary"].startswith("Zeeker's own summary, not Open Hansard's")
+    assert "zeeker_summary" in openhansard.ALL_COLUMNS
+    assert "zeeker_summary" in toml["resource"]["hansard_reports"]["fts_fields"]

@@ -5,14 +5,15 @@
 # `if: false` line, uncomment the schedule, and configure the GitHub Secrets
 # named below (S3_* are required; LLM_* and HANSARD_CONTACT are optional).
 #
-# Open Hansard checks Parliament for new sittings at 04:00 Singapore time
-# (20:00 UTC), so the schedule runs a little after that.
+# Open Hansard checks Parliament for new sittings early each morning. Its
+# maintainer asked (19 December 2026) that daily runs start after 06:00
+# Singapore time (22:00 UTC), once its refresh and cache have updated.
 
 name: Sync Hansard Index
 
 on:
   # schedule:
-  #   - cron: "17 21 * * *"  # 21:17 UTC = 05:17 SGT
+  #   - cron: "37 22 * * *"  # 22:37 UTC = 06:37 SGT
   workflow_dispatch:
     inputs:
       max_sittings:

@@ -93,8 +93,12 @@ When implementing resources that need external libraries:
 - **Limits:** one request a second per operator across all scripts, with a User-Agent naming the operator and a contact. `openhansard.Client` enforces the pace and cannot be set below one second.
 - **Stability:** the API is unversioned. A taken-down report answers 410 and is left out of its sitting's response. A renamed report answers 404 under its old slug.
 - **Scale (end 2026):** 1,760 sittings, 46,965 reports, about 1.12 million paragraphs.
-- **Cadence:** Tier 1 daily. Open Hansard's own refresh runs at 04:00 Singapore time.
+- **Cadence:** Tier 1 daily, **after 06:00 Singapore time** (22:00 UTC), as Open Hansard's maintainer asked, so its morning refresh and cache have updated first.
 - **Licence:** the record belongs to the Parliament of Singapore; its terms of use require permission to reproduce content. Open Hansard does not publish its database for that reason. This index publishes metadata, links and its own summaries, never the text.
+- **Open Hansard's agreement (19 December 2026).** Royce, its maintainer, agreed to this index: the request rate and volumes, the User-Agent and the backoff are fine. His three requests are part of the design:
+  - Daily runs start **after 06:00 SGT** (see Cadence).
+  - Attribution, in his words: "Source: Parliament of Singapore's Official Report, via Open Hansard (openhansard.sg), an unofficial archive." This is `[project] source` in `zeeker.toml`, without the leading "Source: ", which the Datasette page prints as the field's label. Keep it verbatim.
+  - **Summaries are clearly Zeeker's own**, so readers do not take them for Open Hansard's or Parliament's. Hence the column name `zeeker_summary` and its description. Do not rename it to `summary`, and keep the wording wherever a summary is shown or described.
 
 ### Design decisions
 - **One request per sitting for discovery.** The sitting response already lists every report with its title, type and counts, so the whole archive is indexed in about 1,760 requests. Per-report requests are needed only for Phase 2.
@@ -110,8 +114,8 @@ When implementing resources that need external libraries:
 ### Going live (outside this repo)
 1. **zeeker-sg/datasette `metadata.json`**: add `"sg-parliament": {"hansard_reports": ["content_text"]}` under `plugins.strip-columns.tables`.
 2. **zeeker-sg/mcp `src/mcp_zeeker/config.py`**: add `sg-parliament` to `ALLOWED_DATABASES`, `DATABASE_DESCRIPTIONS` and `HIDDEN_TABLES`, and `"sg-parliament.hansard_reports": "source_url"` to `URL_COLUMNS`. Decide whether it joins `SEARCH_DEFAULT_DATABASES`; 47,000 rows of parliamentary questions will compete with judgments for result slots.
-3. **Build trigger**: add the project to the host-side zeeker-build schedule, after 04:00 SGT, or enable `.github/workflows/sync-hansard.yml`.
-4. **Tell Open Hansard** (contact@openhansard.sg) before the first full run, and set `HANSARD_CONTACT`.
+3. **Build trigger**: add the project to the host-side zeeker-build schedule, after 06:00 SGT, or enable `.github/workflows/sync-hansard.yml`.
+4. **Open Hansard**: told, and agreed on 19 December 2026 (see above). Set `HANSARD_CONTACT` so the User-Agent names a contact.
 
 ### Not done
 - Per-paragraph fragments. The index is per report; paragraph-level search is Open Hansard's own job, and its MCP server (https://openhansard.sg/api/mcp) does it without any copy being made.

@@ -218,15 +218,15 @@ class TestRecheck:
     def test_changed_text_resets_detail_and_summary(self, api, db, monkeypatch):
         build(db)
         build(db)
-        db.execute(f"UPDATE {hr.TABLE} SET summary = 'old summary'")
+        db.execute(f"UPDATE {hr.TABLE} SET zeeker_summary = 'old summary'")
         monkeypatch.setattr(hr, "DETAIL_ENABLED", False)
         api.sittings["2026-12-01"]["reports"][1]["speech_number"] = 9
         build(db)
         reset = row(db, "bill-1")
         assert reset["speech_count"] == 9
-        assert reset["detail_fetched_at"] is None and reset["summary"] is None
+        assert reset["detail_fetched_at"] is None and reset["zeeker_summary"] is None
         assert reset["content_text"] is None
-        assert row(db, "oral-answer-1")["summary"] == "old summary"
+        assert row(db, "oral-answer-1")["zeeker_summary"] == "old summary"
 
     def test_older_sittings_are_rechecked_in_rotation(self, api, db, monkeypatch):
         monkeypatch.setattr(hr, "DETAIL_ENABLED", False)
@@ -397,8 +397,8 @@ class TestSummaries:
     def test_written_with_the_detail_when_an_llm_is_configured(self, api, db, llm):
         build(db)
         build(db)
-        assert row(db, "bill-1")["summary"] == "Summary of Evidence (Amendment) Bill."
-        assert row(db, "atbp-1")["summary"] is None  # no text to summarise
+        assert row(db, "bill-1")["zeeker_summary"] == "Summary of Evidence (Amendment) Bill."
+        assert row(db, "atbp-1")["zeeker_summary"] is None  # no text to summarise
         assert "atbp-1" not in llm.calls
         assert hr.__zeeker_report__["summarised"] == 4
 
@@ -409,12 +409,12 @@ class TestSummaries:
         build(db)
         build(db)
         bill = row(db, "bill-1")
-        assert bill["content_text"] == "" and bill["summary"].startswith("Summary of")
+        assert bill["content_text"] == "" and bill["zeeker_summary"].startswith("Summary of")
 
     def test_backlog_is_summarised_later_from_stored_text(self, api, db, monkeypatch):
         build(db)
         build(db)  # detailed with no LLM configured
-        assert row(db, "bill-1")["summary"] is None
+        assert row(db, "bill-1")["zeeker_summary"] is None
         llm = FakeLlm()
         monkeypatch.setattr(hr.hansard_summary, "make_client", lambda: llm)
         monkeypatch.setattr(hr.hansard_summary, "summarise", llm.summarise)
@@ -434,7 +434,7 @@ class TestSummaries:
         llm.error = TimeoutError("endpoint down")
         build(db)
         bill = row(db, "bill-1")
-        assert bill["detail_fetched_at"] and bill["summary"] is None
+        assert bill["detail_fetched_at"] and bill["zeeker_summary"] is None
 
     def test_disabled(self, api, db, llm, monkeypatch):
         monkeypatch.setattr(hr, "SUMMARY_ENABLED", False)
